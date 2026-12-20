@@ -18,7 +18,7 @@ concurrency:
 jobs:
   verify-and-scan:
     name: Verify and scan published SBOM
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       attestations: read  # Verify attestations on the published release.
