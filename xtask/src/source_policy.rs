@@ -395,12 +395,28 @@ fn push_violation(
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::{scan_source, IGNORED_TEST_RULE, LINT_SUPPRESSION_RULE};
+    use crate::util::repository_root;
 
     fn scan(content: &str) -> Vec<String> {
         let mut violations = Vec::new();
         scan_source("fixture.rs", content, &mut violations);
         violations
+    }
+
+    #[test]
+    fn coverage_reports_leave_out_the_test_helper() {
+        let root = repository_root().unwrap();
+        assert!(root.join("src/tracing_test_support.rs").is_file());
+        let recipes = fs::read_to_string(root.join("justfile")).unwrap();
+        let exclusions: Vec<bool> = recipes
+            .lines()
+            .filter(|line| line.contains("cargo llvm-cov report"))
+            .map(|line| line.contains("--ignore-filename-regex tracing_test_support"))
+            .collect();
+        assert_eq!(exclusions, [true, true]);
     }
 
     #[test]

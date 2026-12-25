@@ -111,8 +111,8 @@ coverage: fetch-conpty
     cargo llvm-cov clean --workspace
     New-Item -ItemType Directory -Path target/llvm-cov -Force | Out-Null
     $env:CONPTY_OXIDE_TEST_DLL_DIR = (Join-Path $PWD 'vendor/conpty'); cargo llvm-cov nextest --all-features --locked --no-report
-    cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info --fail-under-lines 92 --fail-under-regions 92 --fail-under-functions 92
-    cargo llvm-cov report --html --output-dir target/llvm-cov/html
+    cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info --ignore-filename-regex tracing_test_support --fail-under-lines 92 --fail-under-regions 92 --fail-under-functions 92
+    cargo llvm-cov report --html --output-dir target/llvm-cov/html --ignore-filename-regex tracing_test_support
 
 # Repeat lifecycle races in one process and enforce the handle/PID leak budget.
 soak:
