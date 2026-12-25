@@ -30,7 +30,7 @@ jobs:
   finalize:
     name: Attest and publish immutable release
     if: github.repository == 'P4suta/conpty-oxide'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     # No environment gate here. The caller already stops at `release` before
     # anything irreversible happens; by the time this runs the crate is on
