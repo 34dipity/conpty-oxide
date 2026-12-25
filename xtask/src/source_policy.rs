@@ -411,12 +411,25 @@ mod tests {
         let root = repository_root().unwrap();
         assert!(root.join("src/tracing_test_support.rs").is_file());
         let recipes = fs::read_to_string(root.join("justfile")).unwrap();
-        let exclusions: Vec<bool> = recipes
+        let reports: Vec<&str> = recipes
             .lines()
-            .filter(|line| line.contains("cargo llvm-cov report"))
-            .map(|line| line.contains("--ignore-filename-regex tracing_test_support"))
+            .map(str::trim)
+            .filter(|line| line.starts_with("cargo llvm-cov report"))
             .collect();
-        assert_eq!(exclusions, [true, true]);
+        assert_eq!(
+            reports,
+            [
+                concat!(
+                    "cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info",
+                    " --ignore-filename-regex tracing_test_support",
+                    " --fail-under-lines 92 --fail-under-regions 92 --fail-under-functions 92",
+                ),
+                concat!(
+                    "cargo llvm-cov report --html --output-dir target/llvm-cov/html",
+                    " --ignore-filename-regex tracing_test_support",
+                ),
+            ]
+        );
     }
 
     #[test]
