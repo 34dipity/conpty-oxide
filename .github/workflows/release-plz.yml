@@ -28,7 +28,7 @@ concurrency:
 jobs:
   release:
     name: Release-plz release
-    if: github.repository == 'P4suta/conpty-oxide'
+    if: github.repository_id == '1316675452'
     # Windows, not the ubuntu-latest of the upstream template. `cargo publish`
     # verifies the tarball by building it, and this crate is Windows-only: on
     # Linux the `cfg(windows)` dependency on windows-spawn is absent while the
@@ -122,7 +122,7 @@ jobs:
     # Ordered after `release` so a release pull request is never opened for a
     # version that is being published in the same run.
     needs: release
-    if: always() && github.repository == 'P4suta/conpty-oxide'
+    if: always() && github.repository_id == '1316675452'
     # Windows for the same reason: release-plz packages the crate to compare it
     # against the registry, and cargo-semver-checks builds the public API.
     runs-on: windows-2022
