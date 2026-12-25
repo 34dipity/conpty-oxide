@@ -23,6 +23,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 const CRATE_NAME: &str = "conpty-oxide";
+const REPOSITORY: &str = "34dipity/conpty-oxide";
+const FORMER_REPOSITORY: &str = "P4suta/conpty-oxide";
+const RELEASES_UNDER_THE_FORMER_LOGIN: [&str; 3] = ["v0.1.0", "v0.1.1", "v0.1.2"];
 const PROVENANCE_PREDICATE_TYPE: &str = "https://slsa.dev/provenance/v1";
 const CYCLONEDX_PREDICATE_TYPE: &str = "https://cyclonedx.org/bom";
 const SPARSE_INDEX_URI: &str = "https://index.crates.io/co/np/conpty-oxide";
@@ -36,7 +39,6 @@ struct Arguments {
 pub fn run(arguments: &[String]) -> Result<()> {
     let arguments = parse_arguments(arguments)?;
     let repository = &arguments.repository;
-    let signer_workflow = format!("{repository}/.github/workflows/release-finalize.yml");
 
     run_gh(
         &["auth", "status", "--hostname", "github.com"],
@@ -169,8 +171,10 @@ pub fn run(arguments: &[String]) -> Result<()> {
     let provenance_bundle_path = download_directory.join(&provenance_bundle);
     let sbom_bundle_path = download_directory.join(&sbom_bundle);
 
+    let attested = attested_repository(repository, &resolved_tag);
+    let signer_workflow = format!("{attested}/.github/workflows/release-finalize.yml");
     let attestation = AttestationContext {
-        repository,
+        repository: attested,
         signer_workflow: &signer_workflow,
     };
     let attest = |artifact: &Path, predicate: &str, bundle: Option<&Path>, description: &str| {
@@ -225,7 +229,7 @@ fn parse_arguments(arguments: &[String]) -> Result<Arguments> {
     let repository_pattern =
         Regex::new(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").context("repository pattern")?;
     let mut tag = None;
-    let mut repository = String::from("P4suta/conpty-oxide");
+    let mut repository = String::from(REPOSITORY);
     let mut output_directory = None;
     let mut remaining = arguments.iter();
     while let Some(flag) = remaining.next() {
@@ -668,6 +672,15 @@ fn verify_vcs_info(crate_path: &Path, version: &str, tag_commit: &str) -> Result
     bail!("The crate archive contains no '{entry_name}'.");
 }
 
+/// Returns the repository name that the certificates of a release record.
+fn attested_repository<'a>(repository: &'a str, tag: &str) -> &'a str {
+    if repository == REPOSITORY && RELEASES_UNDER_THE_FORMER_LOGIN.contains(&tag) {
+        FORMER_REPOSITORY
+    } else {
+        repository
+    }
+}
+
 /// The release-wide identity every attestation must verify against.
 ///
 /// The finalizer's dispatch ref is deliberately not part of this identity:
@@ -754,9 +767,24 @@ mod tests {
 
     use serde_json::json;
 
-    use super::{assert_sbom_predicates_equal, release_version, single_sha256, verify_vcs_info};
+    use super::{
+        assert_sbom_predicates_equal, attested_repository, parse_arguments, release_version,
+        single_sha256, verify_vcs_info,
+    };
 
     const TAG_COMMIT: &str = "3c0ccb1facd83ae29f6e4c67a56fc51cef39e74d";
+
+    #[test]
+    fn certificates_of_early_releases_carry_the_former_login() {
+        let current = parse_arguments(&[]).unwrap().repository;
+        assert_eq!(current, "34dipity/conpty-oxide");
+        assert_eq!(
+            attested_repository(&current, "v0.1.2"),
+            "P4suta/conpty-oxide"
+        );
+        assert_eq!(attested_repository(&current, "v0.1.3"), current);
+        assert_eq!(attested_repository("fork/crate", "v0.1.2"), "fork/crate");
+    }
 
     fn append_bytes<W: std::io::Write>(builder: &mut tar::Builder<W>, path: &str, bytes: &[u8]) {
         let mut header = tar::Header::new_gnu();
