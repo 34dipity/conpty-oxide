@@ -3,17 +3,17 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 # Default ownership for review routing.
-* @P4suta
+* @34dipity
 
 # Release automation and repository policy.
-/.github/ @P4suta
+/.github/ @34dipity
 
 # The dynamic ConPTY backend and the pseudoconsole lifetime state machine are
 # where every unsafe boundary and teardown hazard lives.
-/src/backend.rs @P4suta
-/src/backend/ @P4suta
-/src/core/pseudocon.rs @P4suta
-/src/core/wait.rs @P4suta
+/src/backend.rs @34dipity
+/src/backend/ @34dipity
+/src/core/pseudocon.rs @34dipity
+/src/core/wait.rs @34dipity
 
 # Design records and the pitfalls document consumers rely on.
-/docs/ @P4suta
+/docs/ @34dipity

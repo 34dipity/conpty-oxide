@@ -5,8 +5,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a vulnerability privately
-    url: https://github.com/P4suta/conpty-oxide/security/advisories/new
+    url: https://github.com/34dipity/conpty-oxide/security/advisories/new
     about: Never disclose a suspected vulnerability in a public issue.
   - name: Report a conduct incident privately
-    url: https://github.com/P4suta/conpty-oxide/security/advisories/new
+    url: https://github.com/34dipity/conpty-oxide/security/advisories/new
     about: Prefix the private report title with [Conduct]; do not open a public issue.
