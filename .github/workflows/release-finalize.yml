@@ -29,7 +29,7 @@ concurrency:
 jobs:
   finalize:
     name: Attest and publish immutable release
-    if: github.repository == 'P4suta/conpty-oxide'
+    if: github.repository_id == '1316675452'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     # No environment gate here. The caller already stops at `release` before
@@ -44,7 +44,7 @@ jobs:
     env:
       PACKAGE_NAME: conpty-oxide
       # crates.io rejects requests without a descriptive User-Agent.
-      CRATES_IO_USER_AGENT: conpty-oxide-release-finalize (https://github.com/P4suta/conpty-oxide)
+      CRATES_IO_USER_AGENT: conpty-oxide-release-finalize (https://github.com/34dipity/conpty-oxide)
       CYCLONEDX_CLI_VERSION: 0.33.1
       CYCLONEDX_CLI_SHA256: bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746
       CYCLONEDX_PREDICATE: https://cyclonedx.org/bom

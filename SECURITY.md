@@ -20,10 +20,10 @@ stable distribution channel.
 
 Do not disclose a suspected vulnerability in an issue, discussion, pull
 request, test log, or other public channel. Use GitHub's
-[private vulnerability report](https://github.com/P4suta/conpty-oxide/security/advisories/new).
+[private vulnerability report](https://github.com/34dipity/conpty-oxide/security/advisories/new).
 If private vulnerability reporting is unavailable, contact the repository
 owner through the contact channel on their
-[GitHub profile](https://github.com/P4suta) rather than publishing the
+[GitHub profile](https://github.com/34dipity) rather than publishing the
 report.
 
 Include affected versions, Windows builds and architectures, enabled features,

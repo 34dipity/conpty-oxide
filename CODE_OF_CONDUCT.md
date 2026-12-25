@@ -29,7 +29,7 @@ conflict of interest.
 ## Reporting
 
 Do not report conduct incidents in a public issue. Send a private report using
-GitHub's [private report form](https://github.com/P4suta/conpty-oxide/security/advisories/new)
+GitHub's [private report form](https://github.com/34dipity/conpty-oxide/security/advisories/new)
 and prefix the title with `[Conduct]`; the form's vulnerability-specific
 fields (severity, ecosystem, CVE) can be left at their defaults. Include links
 or dates, the behavior you observed, its impact, and any immediate safety

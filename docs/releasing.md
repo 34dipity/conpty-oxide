@@ -43,9 +43,11 @@ read/write**; it does not need Administration access. The environment carries a
 branch policy rather than a reviewer gate; merging the release pull request is
 what authorises a release.
 
-The crates.io trusted publisher is owner `P4suta`, repository `conpty-oxide`,
-workflow `release-plz.yml`, Environment `release`. Publication uses only the
-short-lived OIDC exchange; no registry token exists anywhere.
+The crates.io trusted publisher needs the GitHub owner `34dipity`.
+It needs the repository `conpty-oxide` and the workflow `release-plz.yml`.
+It also needs the Environment `release`.
+Publication uses only the short-lived OIDC exchange.
+No registry token exists anywhere.
 
 ## Automated release flow
 
@@ -141,6 +143,11 @@ After publication, verify the distributed bytes independently:
 ```powershell
 just verify-release v0.1.0
 ```
+
+The certificates of the releases up to v0.1.2 record the former login `P4suta`.
+The command expects this name for these releases alone.
+It downloads the attestations under the current name.
+It compares the numeric repository ID in each certificate.
 
 The scheduled release-integrity workflow verifies the latest immutable release.
 It feeds the verified SBOM to Grype.

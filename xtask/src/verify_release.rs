@@ -23,6 +23,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 const CRATE_NAME: &str = "conpty-oxide";
+const REPOSITORY: &str = "34dipity/conpty-oxide";
+const FORMER_REPOSITORY: &str = "P4suta/conpty-oxide";
+const RELEASES_UNDER_THE_FORMER_LOGIN: [&str; 3] = ["v0.1.0", "v0.1.1", "v0.1.2"];
 const PROVENANCE_PREDICATE_TYPE: &str = "https://slsa.dev/provenance/v1";
 const CYCLONEDX_PREDICATE_TYPE: &str = "https://cyclonedx.org/bom";
 const SPARSE_INDEX_URI: &str = "https://index.crates.io/co/np/conpty-oxide";
@@ -36,7 +39,6 @@ struct Arguments {
 pub fn run(arguments: &[String]) -> Result<()> {
     let arguments = parse_arguments(arguments)?;
     let repository = &arguments.repository;
-    let signer_workflow = format!("{repository}/.github/workflows/release-finalize.yml");
 
     run_gh(
         &["auth", "status", "--hostname", "github.com"],
@@ -169,49 +171,62 @@ pub fn run(arguments: &[String]) -> Result<()> {
     let provenance_bundle_path = download_directory.join(&provenance_bundle);
     let sbom_bundle_path = download_directory.join(&sbom_bundle);
 
+    let crate_attestations = download_attestations(repository, &crate_path)?;
+    let sbom_attestations = download_attestations(repository, &sbom_path)?;
+    let repository_id = run_gh_json(
+        &["api", &format!("repos/{repository}")],
+        "Reading the numeric ID of the repository",
+    )?["id"]
+        .as_u64()
+        .context("GitHub returned no repository ID.")?
+        .to_string();
+
+    let attested = attested_repository(repository, &resolved_tag);
+    let signer_workflow = format!("{attested}/.github/workflows/release-finalize.yml");
     let attestation = AttestationContext {
-        repository,
+        repository: attested,
+        repository_id: &repository_id,
         signer_workflow: &signer_workflow,
     };
-    let attest = |artifact: &Path, predicate: &str, bundle: Option<&Path>, description: &str| {
+    let attest = |artifact: &Path, predicate: &str, bundle: &Path, description: &str| {
         verify_attestation(&attestation, artifact, predicate, bundle, description)
     };
     attest(
         &crate_path,
         PROVENANCE_PREDICATE_TYPE,
-        None,
+        &crate_attestations,
         "Verifying online SLSA provenance for the .crate asset",
     )?;
     attest(
         &crate_path,
         PROVENANCE_PREDICATE_TYPE,
-        Some(&provenance_bundle_path),
+        &provenance_bundle_path,
         "Verifying bundled SLSA provenance for the .crate asset",
     )?;
     attest(
         &sbom_path,
         PROVENANCE_PREDICATE_TYPE,
-        None,
+        &sbom_attestations,
         "Verifying online SLSA provenance for the CycloneDX asset",
     )?;
     attest(
         &sbom_path,
         PROVENANCE_PREDICATE_TYPE,
-        Some(&provenance_bundle_path),
+        &provenance_bundle_path,
         "Verifying bundled SLSA provenance for the CycloneDX asset",
     )?;
 
     let online_results = attest(
         &crate_path,
         CYCLONEDX_PREDICATE_TYPE,
-        None,
+        &crate_attestations,
         "Verifying the online CycloneDX attestation for the .crate asset",
     )?;
     assert_sbom_predicates_equal(&online_results, &sbom, "Online CycloneDX attestation")?;
     let bundled_results = attest(
         &crate_path,
         CYCLONEDX_PREDICATE_TYPE,
-        Some(&sbom_bundle_path),
+        &sbom_bundle_path,
         "Verifying the bundled CycloneDX attestation for the .crate asset",
     )?;
     assert_sbom_predicates_equal(&bundled_results, &sbom, "Bundled CycloneDX attestation")?;
@@ -225,7 +240,7 @@ fn parse_arguments(arguments: &[String]) -> Result<Arguments> {
     let repository_pattern =
         Regex::new(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$").context("repository pattern")?;
     let mut tag = None;
-    let mut repository = String::from("P4suta/conpty-oxide");
+    let mut repository = String::from(REPOSITORY);
     let mut output_directory = None;
     let mut remaining = arguments.iter();
     while let Some(flag) = remaining.next() {
@@ -258,9 +273,14 @@ fn parse_arguments(arguments: &[String]) -> Result<Arguments> {
 
 /// Runs GitHub CLI, echoing the description to stderr; returns stdout.
 fn run_gh(arguments: &[&str], description: &str) -> Result<String> {
+    run_gh_in(Path::new("."), arguments, description)
+}
+
+fn run_gh_in(directory: &Path, arguments: &[&str], description: &str) -> Result<String> {
     eprintln!("{description}");
     let output = Command::new("gh")
         .args(arguments)
+        .current_dir(directory)
         .output()
         .context("GitHub CLI (gh) was not found on PATH.")?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
@@ -668,6 +688,56 @@ fn verify_vcs_info(crate_path: &Path, version: &str, tag_commit: &str) -> Result
     bail!("The crate archive contains no '{entry_name}'.");
 }
 
+/// Returns the repository name that the certificates of a release record.
+fn attested_repository<'a>(repository: &'a str, tag: &str) -> &'a str {
+    if repository == REPOSITORY && RELEASES_UNDER_THE_FORMER_LOGIN.contains(&tag) {
+        FORMER_REPOSITORY
+    } else {
+        repository
+    }
+}
+
+/// Requires each certificate to name the repository by its numeric ID.
+fn require_source_repository(results: &[Value], expected: &str, context: &str) -> Result<()> {
+    for result in results {
+        let certificate = &result["verificationResult"]["signature"]["certificate"];
+        let recorded = required_str(certificate, "sourceRepositoryIdentifier", context)?;
+        ensure!(
+            recorded == expected,
+            "The certificate names repository ID {recorded}, expected {expected}: {context}"
+        );
+    }
+    Ok(())
+}
+
+/// Returns the name that GitHub CLI gives to the attestations of a digest.
+fn downloaded_attestations(digest: &str) -> String {
+    let separator = if cfg!(windows) { '-' } else { ':' };
+    format!("sha256{separator}{digest}.jsonl")
+}
+
+/// Downloads the attestations that GitHub holds for an asset and returns their file.
+fn download_attestations(repository: &str, asset: &Path) -> Result<PathBuf> {
+    let directory = asset
+        .parent()
+        .context("The release asset has no directory.")?;
+    let body = fs::read(asset).with_context(|| format!("failed to read {}", asset.display()))?;
+    let asset_text = asset.to_string_lossy();
+    run_gh_in(
+        directory,
+        &["attestation", "download", &asset_text, "--repo", repository],
+        &format!("Downloading the attestations for '{asset_text}'"),
+    )?;
+    let digest = format!("{:x}", Sha256::digest(&body));
+    let attestations = directory.join(downloaded_attestations(&digest));
+    ensure!(
+        attestations.is_file(),
+        "GitHub CLI did not write '{}'.",
+        attestations.display()
+    );
+    Ok(attestations)
+}
+
 /// The release-wide identity every attestation must verify against.
 ///
 /// The finalizer's dispatch ref is deliberately not part of this identity:
@@ -675,6 +745,7 @@ fn verify_vcs_info(crate_path: &Path, version: &str, tag_commit: &str) -> Result
 /// `verify_vcs_info` already binds the crate bytes to the tagged commit.
 struct AttestationContext<'a> {
     repository: &'a str,
+    repository_id: &'a str,
     signer_workflow: &'a str,
 }
 
@@ -682,11 +753,12 @@ fn verify_attestation(
     context: &AttestationContext<'_>,
     artifact: &Path,
     predicate_type: &str,
-    bundle: Option<&Path>,
+    bundle: &Path,
     description: &str,
 ) -> Result<Vec<Value>> {
     let artifact_text = artifact.to_string_lossy();
-    let mut arguments = vec![
+    let bundle_text = bundle.to_string_lossy();
+    let arguments = [
         "attestation",
         "verify",
         &artifact_text,
@@ -697,16 +769,11 @@ fn verify_attestation(
         "--signer-workflow",
         context.signer_workflow,
         "--deny-self-hosted-runners",
-        "--limit",
-        "100",
         "--format",
         "json",
+        "--bundle",
+        &bundle_text,
     ];
-    let bundle_text = bundle.map(|bundle| bundle.to_string_lossy().into_owned());
-    if let Some(bundle_text) = &bundle_text {
-        arguments.push("--bundle");
-        arguments.push(bundle_text);
-    }
     let results = run_gh_json(&arguments, description)?;
     let results = results
         .as_array()
@@ -716,6 +783,7 @@ fn verify_attestation(
         !results.is_empty(),
         "No matching attestation was verified while: {description}"
     );
+    require_source_repository(&results, context.repository_id, description)?;
     Ok(results)
 }
 
@@ -754,9 +822,46 @@ mod tests {
 
     use serde_json::json;
 
-    use super::{assert_sbom_predicates_equal, release_version, single_sha256, verify_vcs_info};
+    use super::{
+        assert_sbom_predicates_equal, attested_repository, downloaded_attestations,
+        parse_arguments, release_version, require_source_repository, single_sha256,
+        verify_vcs_info,
+    };
 
     const TAG_COMMIT: &str = "3c0ccb1facd83ae29f6e4c67a56fc51cef39e74d";
+
+    #[test]
+    fn certificates_of_another_repository_are_rejected() {
+        let named = |id: &str| {
+            json!({ "verificationResult": { "signature": { "certificate": {
+                "sourceRepositoryIdentifier": id
+            } } } })
+        };
+        let check = |results: &[_]| require_source_repository(results, "1316675452", "test");
+        assert!(check(&[named("1316675452")]).is_ok());
+        assert!(check(&[named("1316675452"), named("1")]).is_err());
+        assert!(check(&[json!({})]).is_err());
+    }
+
+    #[test]
+    fn the_file_of_downloaded_attestations_follows_the_digest() {
+        let name = downloaded_attestations("ab12");
+        assert!(name.starts_with("sha256"));
+        assert!(name.ends_with("ab12.jsonl"));
+        assert_eq!(name.contains(':'), !cfg!(windows));
+    }
+
+    #[test]
+    fn certificates_of_early_releases_carry_the_former_login() {
+        let current = parse_arguments(&[]).unwrap().repository;
+        assert_eq!(current, "34dipity/conpty-oxide");
+        assert_eq!(
+            attested_repository(&current, "v0.1.2"),
+            "P4suta/conpty-oxide"
+        );
+        assert_eq!(attested_repository(&current, "v0.1.3"), current);
+        assert_eq!(attested_repository("fork/crate", "v0.1.2"), "fork/crate");
+    }
 
     fn append_bytes<W: std::io::Write>(builder: &mut tar::Builder<W>, path: &str, bytes: &[u8]) {
         let mut header = tar::Header::new_gnu();
