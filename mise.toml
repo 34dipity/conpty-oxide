@@ -13,6 +13,7 @@ PUBLIC_API_TOOLCHAIN = "nightly-2026-07-02"
 [tools]
 just = "1.57.0"
 lefthook = "2.1.10"
+powershell = { version = "7.7.1", os = ["linux", "macos"] }
 "aqua:EmbarkStudios/cargo-deny" = "0.20.2"
 "aqua:koalaman/shellcheck" = "0.11.0"
 "aqua:rhysd/actionlint" = "1.7.12"

@@ -15,4 +15,11 @@ pre-commit:
 pre-push:
   commands:
     strict:
-      run: just pre-push
+      run: |
+        case ${OS:-} in
+          Windows_NT) just pre-push ;;
+          *)
+            CARGO_BUILD_TARGET=x86_64-pc-windows-msvc just lint-rust &&
+              PROCESSOR_ARCHITECTURE=AMD64 just supply-chain xtask-check
+            ;;
+        esac

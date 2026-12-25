@@ -33,7 +33,7 @@ jobs:
       - name: Select stable Rust
         run: rustup default stable
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4  # v2.9.1
-      - uses: jdx/mise-action@9e7f7633ff6f6d6048a9418a68d48f288f50eb14  # v4
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28  # v5.7.0
         with:
           version: 2026.7.13
           # Avoid cold-installing test, coverage, mutation, hook, and API
@@ -76,7 +76,7 @@ jobs:
       - name: Select stable Rust
         run: rustup default stable
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4  # v2.9.1
-      - uses: taiki-e/install-action@41049aa56687c35e0afa74eed4f09cec4f9afabf  # v2.85.2
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87  # v2.91.8
         with:
           tool: just@1.57.0,cargo-hack@0.6.45,cargo-public-api@0.52.0
       - name: Strict Clippy feature powerset
@@ -132,7 +132,7 @@ jobs:
           TEST_RUST: ${{ matrix.rust }}
         run: rustup default $env:TEST_RUST
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4  # v2.9.1
-      - uses: taiki-e/install-action@41049aa56687c35e0afa74eed4f09cec4f9afabf  # v2.85.2
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87  # v2.91.8
         with:
           tool: just@1.57.0,cargo-nextest@0.9.140
       - name: Cache the ConPTY package
@@ -171,7 +171,7 @@ jobs:
       - name: Select stable Rust
         run: rustup default stable
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4  # v2.9.1
-      - uses: taiki-e/install-action@41049aa56687c35e0afa74eed4f09cec4f9afabf  # v2.85.2
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87  # v2.91.8
         with:
           tool: just@1.57.0,cargo-nextest@0.9.140,cargo-llvm-cov@0.8.7
       - name: Cache the ConPTY package
@@ -206,7 +206,7 @@ jobs:
       - name: Select stable Rust
         run: rustup default stable
       - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4  # v2.9.1
-      - uses: taiki-e/install-action@41049aa56687c35e0afa74eed4f09cec4f9afabf  # v2.85.2
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87  # v2.91.8
         with:
           tool: just@1.57.0
       - name: Inspect and smoke-test the published package
