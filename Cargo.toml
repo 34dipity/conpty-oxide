@@ -61,7 +61,7 @@ tokio = { version = ">=1.53.3, <1.54", optional = true, features = [
 tracing = { version = "0.1", optional = true }
 
 [target.'cfg(windows)'.dev-dependencies.windows-sys]
-version = "0.61"
+version = "0.101"
 features = [
   "Win32_Foundation",
   "Win32_System_Diagnostics_ToolHelp",
@@ -78,7 +78,7 @@ version = ">=1.53.3, <1.54"
 features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "sync", "time"]
 
 [target.'cfg(windows)'.dependencies.windows-sys]
-version = "0.61"
+version = "0.101"
 features = [
   "Win32_Foundation",
   "Win32_System_Console",
